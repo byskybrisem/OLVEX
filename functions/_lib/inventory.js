@@ -25,7 +25,7 @@ export async function stockHistory(ctx) {
   const branch = ctx.paramsUrl.get("branchId");
   const branchId = branch == null ? null : await resolveBranch(ctx, branch);
   const query = searchTerm(ctx.paramsUrl.get("q"));
-  return list(ctx, `SELECT m.id, m.kind, m.delta, m.note, m.created_at, m.branch_id, b.name AS branch_name, p.name, p.sku
+  return list(ctx, `SELECT m.id, m.kind, m.delta, m.note, m.created_at, m.branch_id, m.transfer_id, b.name AS branch_name, p.name, p.sku
     FROM olvex_stock_movements m JOIN olvex_products p
       ON p.business_id = m.business_id AND p.id = m.product_id
     JOIN olvex_branches b ON b.id = m.branch_id AND b.business_id = m.business_id

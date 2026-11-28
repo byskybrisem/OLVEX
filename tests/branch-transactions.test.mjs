@@ -145,6 +145,14 @@ test("transferin iki hareketi, tarihi, açıklaması ve aktörü korunur", async
     WHERE business_id='${business}' AND transfer_id='${saved.id}' ORDER BY delta`);
   assert.deepEqual(legs, [{ branch_id: center, delta: -30 }, { branch_id: coast, delta: 30 }]);
 
+  const stock = ok(await api(people.member, "stock?product=" + id)).rows;
+  assert.deepEqual(stock.filter(item => item.transfer_id === saved.id)
+    .map(item => [item.branch_id, item.delta]).sort((a, b) => a[1] - b[1]),
+  [[center, -30], [coast, 30]]);
+  const filtered = ok(await api(people.member, "stock?product=" + id + "&branchId=" + coast)).rows;
+  assert.ok(filtered.every(item => item.branch_id === coast));
+  assert.equal(filtered.filter(item => item.transfer_id === saved.id).length, 1);
+
   ok(await api(people.owner, "transfers", { ...transfer(id, 1), destinationBranchId: center }), 400);
   ok(await api(people.owner, "transfers", transfer(id, 71)), 409);
   ok(await api(people.owner, "transfers", { ...transfer(id, 1), destinationBranchId: outside }), 404);
