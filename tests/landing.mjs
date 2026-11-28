@@ -236,7 +236,8 @@ export async function landingChecks({ safeContext, url, snapshots }) {
     const info = await campaignClosed.json();
     const launchOffer = info.pricing.olvex.launch;
     info.pricing.olvex.launch = null;
-    await page.route("**/api/public-info", route => route.fulfill({ json: info }));
+    let status = 200;
+    await page.route("**/api/public-info", route => route.fulfill({ status, json: info }));
     page.on("request", request => scripts.push(new URL(request.url()).pathname));
     await checkStaticPage(page, url);
     await page.locator('#core-stage[data-core-state="reduced"]').waitFor();
@@ -270,6 +271,19 @@ export async function landingChecks({ safeContext, url, snapshots }) {
     const closedAction = page.locator("#pricing-cta");
     await page.getByText(/Yeni hesap kaydı da kapalıdır/).waitFor();
     assert.equal(await closedAction.getAttribute("href"), "/login.html");
+    assert.equal(await page.locator(".hero a:has([data-signup-label])").getAttribute("href"), "/login.html");
+    assert.equal(await page.locator("#baslayin .button").getAttribute("href"), "/demo.html#overview");
+    assert.equal(await page.locator('a[href="/register.html"] [data-signup-label]').count(), 0);
+    info.registrationOpen = true;
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    await page.locator('#pricing-cta[href="/register.html"]').waitFor();
+    assert.equal(await page.locator("#baslayin .button").getAttribute("href"), "/register.html");
+
+    status = 503;
+    await page.reload();
+    await page.getByText("Kayıt ve abonelik durumu şu anda doğrulanamadı.", { exact: true }).waitFor();
+    assert.equal(await closedAction.getAttribute("href"), "/login.html");
+    assert.equal(await page.locator("#launch-badge").isVisible(), false);
   } finally { await reduced.close(); }
 
   if (process.env.OLVEX_WEBKIT) {

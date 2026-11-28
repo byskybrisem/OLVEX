@@ -1,16 +1,15 @@
 import { accountLinkMessage, sendAccountMail } from "./account-mail.js";
 import { HttpError } from "./http.js";
-import { recoveryOrigin } from "./recovery.js";
 import { randomToken, sha256, TOKEN_PATTERN } from "./session.js";
 import { newPassword, passwordHash } from "./password.js";
 import { text } from "./validate.js";
 import { TERMS_VERSION } from "./public-info.js";
 
-export async function sendSignupLink(env, address, joining, offer) {
+export async function sendSignupLink(env, origin, address, joining, offer) {
   const token = randomToken();
   const key = await sha256(token);
   const now = Date.now();
-  const link = new URL("/register.html", recoveryOrigin(env));
+  const link = new URL("/register.html", origin);
   if (joining) link.searchParams.set("next", "join");
   else if (offer === "standard" || offer === "launch") link.searchParams.set("next", offer);
   link.hash = token;

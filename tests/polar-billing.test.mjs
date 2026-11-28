@@ -63,6 +63,7 @@ test("Polar checkout, kartlı deneme, imzalı olaylar ve işletme yetkileri izol
   let creationCount = 0;
   let portalBusiness = "biz";
   let checkoutId = newId();
+  let outstandingReceipt;
   let subId = newId();
   let customerId = newId();
   let subscription;
@@ -88,6 +89,7 @@ test("Polar checkout, kartlı deneme, imzalı olaylar ve işletme yetkileri izol
         product_price: { price_amount: 99900 }, product: { recurring_interval: "month", recurring_interval_count: 1 },
         expires_at: iso(now + DAY), url: "https://sandbox.polar.sh/checkout/fixture" });
     }
+    if (outstandingReceipt && path === "/v1/checkouts/" + outstandingReceipt.id) return Response.json(outstandingReceipt);
     if (path === "/v1/checkouts/" + checkoutId) return Response.json({
       id: checkoutId, metadata: payload.metadata, external_customer_id: payload.external_customer_id, product_id: payload.products[0],
       allow_trial: payload.allow_trial, is_payment_setup_required: payload.allow_trial,
@@ -142,7 +144,11 @@ test("Polar checkout, kartlı deneme, imzalı olaylar ve işletme yetkileri izol
   subscription.product_id = newId();
   await call({ action: "reconcile" }, 502);
   subscription.product_id = validProduct;
-  assert.equal((await call({ action: "reconcile" }, 200)).subscription.trialUntil, now + 14 * DAY);
+  // A locally expired checkout may have succeeded after its last local update.
+  await DB.prepare("UPDATE olvex_polar_checkouts SET expires_at = ? WHERE checkout_id = ?").bind(now - 1, checkoutId).run();
+  await call(start, 409);
+  assert.equal(creationCount, 1);
+  assert.equal((await call(null, 200)).subscription.trialUntil, now + 14 * DAY);
   await send("subscription.created", subscription);
   const trial = await call(null, 200, { section: "package" });
   assert.equal(trial.paidUntil, null);
@@ -209,6 +215,26 @@ test("Polar checkout, kartlı deneme, imzalı olaylar ve işletme yetkileri izol
   assert.equal((await call(null, 200, { businessId: "promo" })).subscription.state, "expired");
   checkoutId = newId();
   await call({ action: "checkout", offer: "launch" }, 200, { businessId: "promo" });
+  const attemptsBeforeRetry = creationCount;
+  const oldCheckout = checkoutId;
+  await DB.prepare("UPDATE olvex_polar_checkouts SET expires_at = ? WHERE checkout_id = ?").bind(now - 1, oldCheckout).run();
+  assert.equal((await call(null, 200, { businessId: "promo" })).checkoutNeedsReconciliation, true);
+  outstandingReceipt = { id: oldCheckout, status: "open", external_customer_id: "promo",
+    product_id: payload.products[0], metadata: payload.metadata };
+  const retry = { action: "checkout", offer: "launch" };
+  await call(retry, 409, { businessId: "promo" });
+  assert.equal(creationCount, attemptsBeforeRetry);
+  assert.equal((await call(null, 200, { businessId: "promo" })).subscription.state, "open");
+  outstandingReceipt.status = "expired";
+  checkoutId = newId();
+  const retried = await Promise.all([
+    call(retry, [200, 409], { businessId: "promo" }),
+    call(retry, [200, 409], { businessId: "promo" })
+  ]);
+  assert.ok(retried.some(result => result.url));
+  assert.equal(creationCount, attemptsBeforeRetry + 1);
+  assert.equal(await DB.prepare("SELECT state FROM olvex_polar_checkouts WHERE checkout_id = ?").bind(oldCheckout).first("state"), "expired");
+  assert.equal((await call(null, 200, { businessId: "promo" })).checkoutNeedsReconciliation, false);
   subscription = { ...account(), status: "active", current_period_start: iso(now - DAY), current_period_end: iso(now + 29 * DAY) };
   orders = [70000, 70000, 70000, 99900].map((total_amount, index) => ({
     ...order, id: newId(), product_id: subscription.product_id, customer_id: customerId, subscription_id: subId,

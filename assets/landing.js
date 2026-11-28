@@ -91,6 +91,34 @@ const trialTitle = document.querySelector("#trial-title");
 const fallbackPrice = monthlyPrice.textContent;
 const fallbackTrial = trialTitle.textContent;
 
+const signupLinks = Array.from(document.querySelectorAll("[data-signup-label]"), label => ({
+  label,
+  link: label.closest("a"),
+  defaultLabel: label.textContent
+}));
+const startTitle = document.querySelector("#start-title");
+const startDescription = document.querySelector("#baslayin p");
+const defaultStartTitle = startTitle.textContent;
+const defaultStartDescription = startDescription.textContent;
+
+function showSignupLinks(registrationOpen) {
+  for (const { label, link, defaultLabel } of signupLinks) {
+    if (registrationOpen) {
+      link.href = "/register.html";
+      label.textContent = defaultLabel;
+    } else if (link.closest("#baslayin")) {
+      link.href = "/demo.html#overview";
+      label.textContent = "Paneli incele";
+    } else {
+      link.href = "/login.html";
+      label.textContent = "Giriş yap";
+    }
+  }
+  startTitle.textContent = registrationOpen ? defaultStartTitle : "OLVEX panelini inceleyin.";
+  startDescription.textContent = registrationOpen ? defaultStartDescription :
+    "Panelin inceleme sürümünü giriş yapmadan görüntüleyebilirsiniz.";
+}
+
 function showPricing(pricing) {
   const standard = pricing?.standard;
   const launch = pricing?.launch;
@@ -116,18 +144,19 @@ function showPricingAction(info) {
   const trialDetails = document.querySelector("#trial-details");
   const launch = info?.pricing?.olvex?.launch;
   const enabled = info?.polarCheckoutEnabled === true;
-  const registrationClosed = info?.registrationOpen === false;
+  const registrationOpen = info?.registrationOpen === true;
 
   action.href = enabled ? subscriptionDestination(launch ? "launch" : "standard") :
-    registrationClosed ? "/login.html" : "/register.html";
+    registrationOpen ? "/register.html" : "/login.html";
   action.textContent = enabled
     ? (launch ? moneyLabel(launch.discountedKurus) + "/ay — Satın Al" : "14 Gün Ücretsiz Dene")
-    : (registrationClosed ? "Giriş Yap" : "Ücretsiz Hesap Oluştur");
+    : (registrationOpen ? "Ücretsiz Hesap Oluştur" : "Giriş Yap");
   availability.hidden = enabled;
   if (enabled) action.removeAttribute("aria-describedby");
   else action.setAttribute("aria-describedby", availability.id);
-  availability.textContent = "Ücretli abonelik tahsilatı şu anda kapalıdır." +
-    (registrationClosed ? " Yeni hesap kaydı da kapalıdır." : "");
+  availability.textContent = info ? "Ücretli abonelik tahsilatı şu anda kapalıdır." +
+    (registrationOpen ? "" : " Yeni hesap kaydı da kapalıdır.") :
+    "Kayıt ve abonelik durumu şu anda doğrulanamadı.";
   trialDetails.textContent = enabled ? "Standart abonelikte deneme için ödeme kartı gerekir." :
     "Standart abonelikte tahsilat açıldığında sunulacak. Deneme için ödeme kartı gerekecek.";
 }
@@ -140,17 +169,11 @@ async function showPublicInfo() {
     const info = await response.json();
     showPricing(info.pricing?.olvex);
     showPricingAction(info);
-    if (info.registrationOpen !== false) return;
-    for (const label of document.querySelectorAll("[data-signup-label]")) label.textContent = "Kayıt durumu";
-    document.querySelector(".hero [data-signup-label]").textContent = "Yeni kayıtlar kapalı";
-    document.querySelector("#start-title").textContent = "OLVEX panelini inceleyin.";
-    document.querySelector("#baslayin p").textContent = "Yeni hesap kayıtları şu anda kapalı. Panelin inceleme sürümünü giriş yapmadan görüntüleyebilirsiniz.";
-    const action = document.querySelector("#baslayin .button");
-    action.href = "/demo.html#overview";
-    action.querySelector("[data-signup-label]").textContent = "Paneli incele";
+    showSignupLinks(info.registrationOpen === true);
   } catch {
     showPricing();
     showPricingAction();
+    showSignupLinks(false);
   }
 }
 showPublicInfo();
