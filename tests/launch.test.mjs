@@ -49,7 +49,7 @@ test("önizleme e-posta bağlantıları yalnızca yapılandırılmış aynı ön
     assert.equal(info(settings, origin).registrationOpen, false);
     assert.equal(info(settings, origin).passwordResetEnabled, false);
     const request = new Request(origin + "/api/auth/register", { method: "POST", headers: { Origin: origin } });
-    const response = await register({ request, env: settings });
+    const response = await register({ request, env: { ...settings, DB: {} } });
     assert.equal(response.status, 403);
   }
   const configured = info({ ...env, OLVEX_PUBLIC_ORIGIN: origin }, origin);
