@@ -1,4 +1,5 @@
 import { clientIp, handle, HttpError, json, readJson, sameOrigin } from "../../_lib/http.js";
+import { recoveryOrigin } from "../../_lib/recovery.js";
 import { publicInfo } from "../../_lib/public-info.js";
 import { createSignup, sendSignupLink, signupDetails } from "../../_lib/signup.js";
 import { email } from "../../_lib/validate.js";
@@ -27,7 +28,7 @@ export const onRequestPost = handle(async (context) => {
       if (await isRateLimited(env.DB, `signup-mail:${address}`, 3, 1800)) {
         console.info("OLVEX_ACCOUNT_MAIL", { flow: "signup", outcome: "address_rate_limit" });
       } else {
-        context.waitUntil(sendSignupLink(env, address, data.joining === true, data.offer)
+        context.waitUntil(sendSignupLink(env, recoveryOrigin(env, request), address, data.joining === true, data.offer)
           .catch(() => console.error("OLVEX_ACCOUNT_MAIL", { flow: "signup", outcome: "storage_error" })));
       }
       return json({ verificationRequested: true }, 202);

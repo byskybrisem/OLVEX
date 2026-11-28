@@ -43,7 +43,7 @@ Migrasyonları Wrangler ile uygulamak için hedef D1 kimliğini ve `migrations_d
 | `OLVEX_SERVICE_ADDRESS` | Yayınlanacak tebligat ve başvuru adresi |
 | `OLVEX_CONTACT_EMAIL` | Çalıştığı doğrulanmış destek ve başvuru adresi |
 | `OLVEX_SIGNUPS` | Üretim için mevcut karar `open`. Kayıt akışının açılması için yukarıdaki üç bilgi ve e-posta gönderim ayarları gerekir |
-| `OLVEX_PUBLIC_ORIGIN` | Kayıt doğrulama ve parola sıfırlama bağlantılarının HTTPS kökeni. Varsayılan `https://olvex.com.tr` |
+| `OLVEX_PUBLIC_ORIGIN` | Kayıt doğrulama ve parola sıfırlama bağlantılarının HTTPS kökeni. Üretim varsayılanı `https://olvex.com.tr`. E-posta akışları için Preview ortamında kullanılan kesin HTTPS kökenini girin. |
 | `RESEND_API_KEY` | Resend ile kayıt doğrulama ve parola sıfırlama için Cloudflare secret |
 | `OLVEX_FROM_EMAIL` | Seçilen sağlayıcıda doğrulanmış gönderici adresi |
 | `OLVEX_MAIL_PROVIDER` | Varsayılan `resend`. Cloudflare Email Sending için `cloudflare` |

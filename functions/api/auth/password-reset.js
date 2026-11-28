@@ -45,7 +45,7 @@ export const onRequestPost = handle(async (context) => {
   }
 
   if (action === "request") {
-    const origin = recoveryOrigin(env);
+    const origin = recoveryOrigin(env, request);
     if (!accountMailReady(env) || !origin) {
       console.error("OLVEX_ACCOUNT_MAIL", { flow: "password_reset", outcome: "configuration_unavailable" });
       throw new HttpError(503, "Şifre sıfırlama e-postası şu anda kullanılamıyor.");

@@ -33,7 +33,7 @@ test("açık kayıt ve kurtarma gerçek yerel D1 üzerinde tek kullanımlık pos
     const source = await readFile(new URL("../migrations/" + file, import.meta.url), "utf8");
     await DB.batch(unstable_splitSqlQuery(source).map(sql => DB.prepare(sql)));
   }
-  const env = { DB, ...resend, OLVEX_SIGNUPS: "open", OLVEX_PUBLIC_ORIGIN: origin, OLVEX_OPERATOR_NAME: "Test",
+  const env = { DB, ...resend, OLVEX_SIGNUPS: "open", OLVEX_ENVIRONMENT: "preview", OLVEX_PUBLIC_ORIGIN: origin, OLVEX_OPERATOR_NAME: "Test",
     OLVEX_SERVICE_ADDRESS: "Test adresi", OLVEX_CONTACT_EMAIL: "owner@example.test" };
   const mail = [];
   let deliveryAvailable = true;

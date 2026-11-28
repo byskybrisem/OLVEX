@@ -39,3 +39,23 @@ test("e-posta kurtarma durumu güvenli bağlantı yapılandırmasıyla tutarlıd
   assert.equal(info(mail).passwordResetEnabled, true);
   assert.equal(info({ ...mail, OLVEX_PUBLIC_ORIGIN: "http://example.test" }).passwordResetEnabled, false);
 });
+
+test("önizleme e-posta bağlantıları yalnızca yapılandırılmış aynı önizleme kökenine gider", async () => {
+  const env = { ...contact, RESEND_API_KEY: "fixture", OLVEX_FROM_EMAIL: "account@example.test",
+    OLVEX_ENVIRONMENT: "preview", OLVEX_SIGNUPS: "open" };
+  const origin = "https://test.olvex.pages.dev";
+  for (const wrongOrigin of [undefined, "https://olvex.com.tr", "https://other.olvex.pages.dev"]) {
+    const settings = { ...env, OLVEX_PUBLIC_ORIGIN: wrongOrigin };
+    assert.equal(info(settings, origin).registrationOpen, false);
+    assert.equal(info(settings, origin).passwordResetEnabled, false);
+    const request = new Request(origin + "/api/auth/register", { method: "POST", headers: { Origin: origin } });
+    const response = await register({ request, env: settings });
+    assert.equal(response.status, 403);
+  }
+  const configured = info({ ...env, OLVEX_PUBLIC_ORIGIN: origin }, origin);
+  assert.equal(configured.registrationOpen, true);
+  assert.equal(configured.passwordResetEnabled, true);
+  const localSignup = info({ ...env, OLVEX_SIGNUPS: "preview" }, origin);
+  assert.equal(localSignup.registrationOpen, true);
+  assert.equal(localSignup.emailVerificationRequired, false);
+});
