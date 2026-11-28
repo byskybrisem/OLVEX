@@ -10,6 +10,7 @@ const status = document.querySelector("#billing-status");
 const actions = document.querySelector("#billing-actions");
 const launch = document.querySelector("#billing-launch");
 const portal = document.querySelector("#billing-portal");
+const recheck = document.querySelector("#billing-recheck");
 const buttons = [...document.querySelectorAll("main button")];
 const path = "/api/workspace/" + encodeURIComponent(business) + "/polar";
 const returned = params.has("returned");
@@ -71,7 +72,7 @@ async function load(reconcile = false) {
   try {
     if (!business) return await chooseBusiness();
     const result = reconcile ? await request(path, "POST", { action: "reconcile" }) : await request(path);
-    const { enabled, launch: offer, subscription, verified, usedTrial, canManage } = result;
+    const { enabled, launch: offer, subscription, verified, usedTrial, canManage, checkoutNeedsReconciliation } = result;
     if (!enabled) {
       status.textContent = "Polar ödemeleri bu ortamda kapalı.";
       return;
@@ -82,7 +83,8 @@ async function load(reconcile = false) {
     const currentPeriod = subscription?.paidUntil || subscription?.trialUntil;
     portal.hidden = !canManage;
     management.hidden = !returned;
-    actions.hidden = returned || Boolean(subscription && !subscription.closed && state !== "open");
+    recheck.hidden = returned || !checkoutNeedsReconciliation;
+    actions.hidden = returned || checkoutNeedsReconciliation || Boolean(subscription && !subscription.closed && state !== "open");
     for (const button of actions.querySelectorAll("[data-offer]")) {
       button.hidden = Boolean(state === "open" && subscription.offer !== button.dataset.offer);
     }
@@ -109,6 +111,8 @@ async function load(reconcile = false) {
       scheduleCheck();
     } else if (returned) {
       status.textContent = "Bu dönüş için doğrulanmış bir ödeme bulunamadı. Abonelik ekranından işletmenizin durumunu kontrol edin.";
+    } else if (checkoutNeedsReconciliation) {
+      status.textContent = "Önceki ödeme oturumunun süresi doldu. Yeni ödeme başlatmadan önce Polar’daki sonucu kontrol edin.";
     } else if (state === "open") {
       status.textContent = "Bu işletmede açık bir ödeme oturumu var. Aynı oturuma devam edebilirsiniz.";
     } else if (!actions.hidden && selectedOffer === "launch" && !offer) {
@@ -131,6 +135,11 @@ for (const button of buttons) {
   button.addEventListener("click", async () => {
     for (const control of buttons) control.disabled = true;
     try {
+      if (button === recheck) {
+        await load(true);
+        for (const control of buttons) control.disabled = false;
+        return;
+      }
       const offer = button.dataset.offer;
       const body = button === portal ? { action: "portal" } :
         { action: "checkout", offer, withoutTrial: offer === "standard" && standardWithoutTrial };

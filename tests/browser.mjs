@@ -732,7 +732,20 @@ try {
   await page.locator("#profile-form:visible").waitFor();
   assert.equal(await page.getByLabel("Ad soyad").inputValue(), "Profil Testi");
   await page.locator("#memberships a").first().waitFor();
+  await page.unroute("**/api/workspace/*/polar");
+  await page.route("**/api/workspace/*/polar", route => {
+    const reconcile = route.request().method() === "POST";
+    if (reconcile) assert.deepEqual(route.request().postDataJSON(), { action: "reconcile" });
+    return route.fulfill({ json: { enabled: true, launch: false, checkoutNeedsReconciliation: !reconcile,
+      subscription: { state: reconcile ? "expired" : "open", offer: "launch", closed: reconcile }
+    } });
+  });
   await page.goto(local.url + "/billing.html?business=" + workspace);
+  await page.getByText(/Önceki ödeme oturumunun süresi doldu/).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Standart aboneliği başlat" }).count(), 0);
+  await page.getByRole("button", { name: "Ödeme durumunu kontrol et" }).click();
+  await page.getByRole("button", { name: "Standart aboneliği başlat" }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Lansman aboneliğini başlat" }).count(), 0);
   await page.unroute("**/api/workspace/*/polar");
 
   await handset.setViewportSize({ width: 390, height: 844 });

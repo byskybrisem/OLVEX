@@ -30,11 +30,15 @@ function hostedUrl(value) {
   return url.href;
 }
 
+function mayRequireCheckoutReconciliation(state, expiresAt) {
+  return state === "open" && Number.isInteger(expiresAt) && expiresAt <= Date.now();
+}
+
 export async function polarStatus(ctx) {
   const config = polarConfig(ctx);
   if (!config) return { enabled: false };
   const row = await ctx.db.prepare(`SELECT id, state, offer, paid_until AS paidUntil, trial_until AS trialUntil,
-      closed
+      closed, expires_at AS expiresAt
     FROM olvex_polar_checkouts WHERE business_id = ? AND environment = ? ORDER BY closed ASC, created_at DESC LIMIT 1`)
     .bind(ctx.businessId, config.mode).first();
   const history = await ctx.db.prepare(`SELECT MAX(used_trial) AS usedTrial,
@@ -42,6 +46,7 @@ export async function polarStatus(ctx) {
     WHERE business_id = ? AND environment = ?`).bind(ctx.businessId, config.mode).first();
   const verified = Boolean(row && !row.closed && Math.max(row.paidUntil || 0, row.trialUntil || 0) > Date.now());
   return { enabled: true, launch: Boolean(publicPricing(ctx.env).olvex.launch), subscription: row, verified,
+    checkoutNeedsReconciliation: Boolean(row && !row.closed && mayRequireCheckoutReconciliation(row.state, row.expiresAt)),
     usedTrial: Boolean(history.usedTrial), canManage: Boolean(history.canManage) };
 }
 
@@ -56,7 +61,13 @@ export async function polarCheckout(ctx, body, client) {
   const latest = () => ctx.db.prepare("SELECT * FROM olvex_polar_checkouts WHERE business_id = ? AND environment = ? AND closed = 0")
     .bind(ctx.businessId, config.mode).first();
 
-  const previous = await latest();
+  let previous = await latest();
+  if (previous?.checkout_id && mayRequireCheckoutReconciliation(previous.state, previous.expires_at)) {
+    // A local expiry cannot establish that collection failed. Close only through
+    // the provider-confirmed state before attempting another reservation.
+    await reconcilePolarCheckout(ctx, null, client);
+    previous = await latest();
+  }
   if (previous) {
     if (previous.state === "open" && previous.expires_at > Date.now() && previous.offer === body.offer &&
         previous.actor_id === ctx.actorId) return { url: hostedUrl(previous.checkout_url) };
