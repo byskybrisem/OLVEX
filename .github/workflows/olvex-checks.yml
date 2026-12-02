@@ -24,10 +24,15 @@ jobs:
       - name: Run integration and security tests
         run: node --test --test-concurrency=1 tests/*.test.mjs
 
-  browser:
+  browser-checks:
+    name: Browser / ${{ matrix.suite }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    needs: verify
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        suite: ['test:browser', 'test:browser:branches']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,14 +45,22 @@ jobs:
         run: npx --no-install playwright-core install chromium
       - name: Build
         run: npm run build
-      - name: Browser end-to-end test
-        run: npm run test:browser
-      - name: Branch, register, stock transfer browser test
-        if: ${{ success() || failure() }}
-        run: npm run test:browser:branches
-      - name: Super Admin responsive and finance browser test
-        if: ${{ success() || failure() }}
-        run: npm run test:browser:admin
+      - name: Run isolated browser suite
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: npm run "$SUITE"
+
+  browser:
+    if: always()
+    needs: [verify, browser-checks, admin-browser-smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require all checks
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
 
   admin-browser-smoke:
     runs-on: ubuntu-24.04
