@@ -58,59 +58,107 @@
 
   const dogrulamaKutu = $("dogrulama");
   const postJson = (yol, govde) => fetch(yol, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(govde) });
+  const YETKI = "testbotlari-yetki";
+  const yetkiOku = (origin) => { try { return JSON.parse(localStorage.getItem(YETKI) || "{}")[origin] || null; } catch { return null; } };
+  const yetkiYaz = (origin, yetki) => { try { const v = JSON.parse(localStorage.getItem(YETKI) || "{}"); if (yetki) v[origin] = yetki; else delete v[origin]; localStorage.setItem(YETKI, JSON.stringify(v)); } catch {} };
+  const originOf = (url) => { try { return new URL(url).origin; } catch { return null; } };
 
+  const kopyaSatiri = (etiket, deger) => {
+    const p = el("p");
+    const kopya = el("button", "kopya", tr() ? "Kopyala" : "Copy");
+    kopya.type = "button";
+    kopya.addEventListener("click", () => navigator.clipboard?.writeText(deger).then(() => { kopya.textContent = tr() ? "Kopyalandı" : "Copied"; }, () => {}));
+    p.append(el("b", null, etiket + " "), el("code", null, deger), " ", kopya);
+    return p;
+  };
+  function girisIste() {
+    durum.hidden = false;
+    durum.replaceChildren(el("span", null, tr() ? "Kendi ortamını test etmek için önce giriş yap. " : "Sign in first to test your own environment. "));
+    const a = el("a", null, tr() ? "Giriş yap" : "Sign in"); a.href = "/login.html";
+    durum.append(a);
+  }
+
+  // Adım 1: kod al; Adım 2: Doğrula.
   async function dogrulamaGoster(url) {
     const r = await postJson("/api/bot-test/dogrulama", { url });
     const v = await r.json().catch(() => ({}));
-    if (!r.ok) return yaz(v.error || "Doğrulama kaydı alınamadı.", "Could not get the verification record.");
+    if (r.status === 401) return girisIste();
+    if (r.status === 503 && v.durum === "kapali") { durum.hidden = true; $("yakinda").hidden = false; return; }
+    if (!r.ok) return yaz(v.error || "Doğrulama kodu alınamadı.", "Could not get a verification code.");
     durum.hidden = true;
-    dogrulamaKutu.replaceChildren();
-    dogrulamaKutu.hidden = false;
-    const satir = (etiket, deger) => {
-      const p = el("p");
-      const kod = el("code", null, deger);
-      const kopya = el("button", "kopya", tr() ? "Kopyala" : "Copy");
-      kopya.type = "button";
-      kopya.addEventListener("click", () => navigator.clipboard?.writeText(deger).then(() => { kopya.textContent = tr() ? "Kopyalandı" : "Copied"; }, () => {}));
-      p.append(el("b", null, etiket + " "), kod, " ", kopya);
-      return p;
+    let yontem = "dosya";
+    const ciz = () => {
+      dogrulamaKutu.replaceChildren();
+      dogrulamaKutu.hidden = false;
+      dogrulamaKutu.append(el("h3", null, tr() ? "1. Sahipliği göster" : "1. Prove ownership"));
+      const sekme = el("p", "sekmeler");
+      for (const [ad, trAd, enAd] of [["dosya", "Dosya (önerilen)", "File (recommended)"], ["dns", "DNS kaydı", "DNS record"]]) {
+        const b = el("button", ad === yontem ? "kopya aktif" : "kopya", tr() ? trAd : enAd);
+        b.type = "button"; b.addEventListener("click", () => { yontem = ad; ciz(); });
+        sekme.append(b, " ");
+      }
+      dogrulamaKutu.append(sekme);
+      if (yontem === "dosya") {
+        dogrulamaKutu.append(
+          el("p", null, tr() ? "Codex ya da Claude'a şu tek satırı yapıştır:" : "Paste this one line into Codex or Claude:"),
+          kopyaSatiri(tr() ? "Talimat:" : "Instruction:", tr() ? v.dosya.talimat.tr : v.dosya.talimat.en),
+          el("p", "kucuk", tr() ? `Ya da kendin ekle: ${v.dosya.tamAdres} adresinde yalnız şu satır olsun:` : `Or add it yourself: ${v.dosya.tamAdres} must contain only this line:`),
+          kopyaSatiri(tr() ? "İçerik:" : "Content:", v.dosya.icerik));
+      } else {
+        dogrulamaKutu.append(
+          el("p", null, tr() ? "Alan adının DNS ayarlarına şu TXT kaydını ekle:" : "Add this TXT record in your domain's DNS:"),
+          kopyaSatiri(tr() ? "Ad:" : "Name:", v.dns.kayitAdi),
+          kopyaSatiri(tr() ? "Değer:" : "Value:", v.dns.deger));
+      }
+      dogrulamaKutu.append(el("p", "kucuk", tr()
+        ? `Kod yalnız senin hesabın ve ${v.origin} için geçerli, bir kez kullanılır ve 24 saatte biter.`
+        : `The code works only for your account and ${v.origin}, can be used once and expires in 24 hours.`));
+      dogrulamaKutu.append(el("h3", null, tr() ? "2. Doğrula" : "2. Verify"));
+      const dogrula = el("button", "dugme", tr() ? "Doğrula" : "Verify");
+      dogrula.type = "button";
+      const sonuc = el("p", "kucuk");
+      dogrula.addEventListener("click", async () => {
+        dogrula.disabled = true;
+        sonuc.textContent = tr() ? "Kontrol ediliyor…" : "Checking…";
+        const d = await postJson("/api/bot-test/dogrula", { url, yontem }).catch(() => null);
+        const dv = d ? await d.json().catch(() => ({})) : {};
+        dogrula.disabled = false;
+        if (!d || !d.ok) { sonuc.textContent = dv.error || (tr() ? "Doğrulanamadı." : "Not verified."); return; }
+        yetkiYaz(dv.origin, dv.yetki);
+        dogrulamaKutu.replaceChildren(el("p", null, tr() ? `Doğrulandı. ${dv.origin} için 7 gün test başlatabilirsin. Dosyayı ya da kaydı yerinde bırak; her testte yeniden bakılır.` : `Verified. You can test ${dv.origin} for 7 days. Keep the file or record in place; it is checked on every run.`));
+        const basla = el("button", "dugme", tr() ? "3. Testi başlat" : "3. Start the test");
+        basla.type = "button"; basla.addEventListener("click", () => form.requestSubmit());
+        dogrulamaKutu.append(basla);
+      });
+      dogrulamaKutu.append(dogrula, sonuc);
     };
-    dogrulamaKutu.append(
-      el("h3", null, tr() ? "Sahipliği doğrula" : "Verify ownership"),
-      el("p", null, tr() ? `${v.origin} adresini test etmek için alan adının DNS ayarlarına şu TXT kaydını ekle:` : `To test ${v.origin}, add this TXT record in your domain's DNS:`),
-      satir(tr() ? "Ad:" : "Name:", v.kayitAdi),
-      satir(tr() ? "Değer:" : "Value:", v.deger),
-      el("p", "kucuk", tr() ? `Kayıt yalnız senin hesabın ve bu adres için geçerli, ${new Date(v.sonGecerlilik).toLocaleDateString("tr-TR")} tarihinde süresi biter. Her testte yeniden kontrol edilir.` : `The record works only for your account and this address, and expires on ${new Date(v.sonGecerlilik).toLocaleDateString("en-GB")}. It is checked again on every run.`)
-    );
-    const tekrar = el("button", "dugme", tr() ? "Kaydı ekledim, testi başlat" : "I added it, start the test");
-    tekrar.type = "button";
-    tekrar.addEventListener("click", () => form.requestSubmit());
-    dogrulamaKutu.append(tekrar);
+    ciz();
   }
 
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const url = form.querySelector("input").value.trim();
-    dugme.disabled = true;
+  async function baslat(yol, govde) {
+    dugme.disabled = true; $("demo-dugme").disabled = true;
     sonucKutu.hidden = true;
     yaz("Test başlatılıyor…", "Starting the test…");
     try {
-      const r = await postJson("/api/bot-test", { url });
+      const r = await postJson(yol, govde);
       const v = await r.json().catch(() => ({}));
       if (r.status === 503 && v.durum === "kapali") { durum.hidden = true; $("yakinda").hidden = false; return; }
-      if (r.status === 401) {
-        durum.hidden = false;
-        durum.replaceChildren(el("span", null, tr() ? "Test için önce giriş yap. " : "Sign in first to run a test. "));
-        const a = el("a", null, tr() ? "Giriş yap" : "Sign in"); a.href = "/login.html";
-        durum.append(a);
-        return;
-      }
-      if (r.status === 403) return await dogrulamaGoster(url);
+      if (r.status === 401) return girisIste();
+      if (r.status === 403 && govde.url) { yetkiYaz(originOf(govde.url), null); return await dogrulamaGoster(govde.url); }
       if (!r.ok) return yaz(v.error || "Test başlatılamadı.", "Could not start the test.");
       dogrulamaKutu.hidden = true;
       await izle(v.kimlik);
     } catch {
       yaz("Bağlantı sorunu oldu. Tekrar dene.", "Connection problem. Try again.");
-    } finally { dugme.disabled = false; }
+    } finally { dugme.disabled = false; $("demo-dugme").disabled = false; }
+  }
+
+  $("demo-dugme").addEventListener("click", () => baslat("/api/bot-test/demo", {}));
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const url = form.querySelector("input").value.trim();
+    const yetki = yetkiOku(originOf(url));
+    if (!yetki) { durum.hidden = true; return dogrulamaGoster(url); }
+    baslat("/api/bot-test", { url, yetki });
   });
 }

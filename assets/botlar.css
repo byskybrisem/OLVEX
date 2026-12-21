@@ -25,3 +25,6 @@
 #dogrulama{margin-top:14px}
 #dogrulama code{overflow-wrap:anywhere;background:var(--bg);padding:2px 6px;border-radius:6px}
 #dogrulama .kopya{background:none;border:1px solid var(--cizgi);color:var(--yazi);border-radius:8px;padding:6px 10px;cursor:pointer}
+.secenekler{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:22px}
+h2.ara{font-size:18px;margin:28px 0 0}
+.sekmeler .aktif{border-color:var(--vurgu);color:var(--vurgu)}

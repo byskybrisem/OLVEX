@@ -43,7 +43,7 @@ export async function landingChecks({ safeContext, url, snapshots }) {
     page.on("console", message => { if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) errors.push(message.text()); });
     page.on("response", response => {
       // Anahtar tanımlı değilken /api/bot-test bilerek 503 (kapalı) döner.
-      if (response.status() >= 400 && !(response.status() === 503 && new URL(response.url()).pathname === "/api/bot-test")) errors.push(response.status() + " " + response.url());
+      if (response.status() >= 400 && !(response.status() === 503 && new URL(response.url()).pathname.startsWith("/api/bot-test"))) errors.push(response.status() + " " + response.url());
     });
     await checkStaticPage(page, url);
     // İlk ziyaretçi çerez tercihlerini görür ve karar diğer sayfalara taşınır.
@@ -61,6 +61,12 @@ export async function landingChecks({ safeContext, url, snapshots }) {
       const response = await desktop.request.get(new URL(path, url).href);
       assert.equal(response.status(), 200, path);
     }
+    // Kendi sentetik demomuz aynı origin'de, arama motorlarına kapalı.
+    const ortami = await desktop.request.get(new URL("/test-ortami/", url).href);
+    assert.equal(ortami.status(), 200);
+    assert.match(await ortami.text(), /noindex/);
+    await page.locator("#demo-dugme").click();
+    await page.locator("#yakinda").or(page.locator("#test-durum")).first().waitFor();
     // Dil düğmesi ve form (henüz yayında değil uyarısı).
     await page.locator("#en").click();
     assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
