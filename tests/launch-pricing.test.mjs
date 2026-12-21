@@ -9,20 +9,13 @@ const root = new URL("../", import.meta.url);
 const file = name => readFileSync(new URL(name, root), "utf8");
 
 test("kamuya açık sayfalarda tek OLVEX aboneliği ve doğru standart fiyat gösteriliyor", () => {
-  const home = file("index.html");
   const terms = file("subscription-terms.html");
-  for (const page of [home, terms, file("pre-information.html"), file("distance-service-agreement.html")]) {
+  for (const page of [terms, file("pre-information.html"), file("distance-service-agreement.html")]) {
     assert.doesNotMatch(page, /Esnaf|\b499\b|4\.790|9\.590|yıllık abonelik|id="annual"/i);
   }
   const olvex = publicPricing({}).olvex;
   assert.equal(plans["profesyonel-monthly"].amount, olvex.standard.monthlyKurus);
-  assert.match(home, /id="monthly-price">999 TL</);
-  assert.equal((home.match(/class="plan-card"/g) ?? []).length, 1);
   assert.match(terms, /999 TL\/ay/);
-  assert.match(home, /1 işletme, 5 şubeye kadar/);
-  assert.match(home, /İşletme sahibi dahil 10 kullanıcı/);
-  assert.match(home, /Deneme için ödeme kartı gerekecek/);
-  assert.match(home, /Ücretli abonelik tahsilatı şu anda kapalıdır/);
 });
 
 test("müşteri ürün yükleme ve gerçek kasa güvenliği ifadeleri korunuyor", () => {
@@ -36,9 +29,7 @@ test("müşteri ürün yükleme ve gerçek kasa güvenliği ifadeleri korunuyor"
 
 test("temsili verili inceleme ekranı gerçek kayıt gibi gösterilmiyor", () => {
   const demo = file("demo.html");
-  const home = file("index.html");
   assert.match(demo, /Değişiklikler kaydedilmez/);
-  assert.match(home, /temsili kayıtlar gösterir/);
 });
 
 

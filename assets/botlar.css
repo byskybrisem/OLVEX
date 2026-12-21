@@ -1,0 +1,17 @@
+:root{--bg:#0e1015;--kart:#181b23;--cizgi:#2a2f3b;--yazi:#eceef2;--soluk:#9aa1ad;--vurgu:#ff8a00}
+  *{box-sizing:border-box}body{margin:0;font:16px/1.55 -apple-system,system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--yazi)}
+  a{color:var(--vurgu)}.kap{max-width:980px;margin:0 auto;padding:0 20px}
+  header{display:flex;justify-content:space-between;align-items:center;padding:18px 0}.logo{font-weight:800;letter-spacing:.5px}
+  .dil button{background:none;border:1px solid var(--cizgi);color:var(--soluk);padding:6px 10px;border-radius:8px;cursor:pointer}.dil button.aktif{color:var(--yazi);border-color:var(--vurgu)}
+  .hero{padding:48px 0 32px}.hero h1{font-size:clamp(30px,5vw,48px);line-height:1.15;margin:0 0 14px}.hero p{color:var(--soluk);font-size:18px;max-width:640px}
+  .giris{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}.giris input{flex:1;min-width:240px;padding:14px;border-radius:12px;border:1px solid var(--cizgi);background:var(--kart);color:var(--yazi);font-size:16px}
+  .dugme{background:var(--vurgu);color:#111;border:0;border-radius:12px;padding:14px 20px;font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;display:inline-block}
+  .not{color:var(--soluk);font-size:13px;margin-top:8px}
+  h2{font-size:24px;margin:48px 0 16px}.izgara{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;padding:18px}.kart h3{margin:0 0 6px;font-size:17px}.kart p{margin:0;color:var(--soluk)}
+  .no{display:inline-block;width:28px;height:28px;border-radius:50%;background:var(--vurgu);color:#111;font-weight:800;text-align:center;line-height:28px;margin-bottom:10px}
+  .bulgu{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--cizgi)}.bulgu b{min-width:22px;color:var(--vurgu)}
+  .fiyat .tutar{font-size:30px;font-weight:800;margin:6px 0}.fiyat ul{padding-left:18px;color:var(--soluk);margin:10px 0 0}
+  .one{border-color:var(--vurgu)}footer{color:var(--soluk);font-size:13px;padding:40px 0}
+  [data-en]{display:none}html[lang=en] [data-tr]{display:none}html[lang=en] [data-en]{display:revert}
+.yasal{margin-top:10px;line-height:2}.yasal a{color:var(--soluk)}

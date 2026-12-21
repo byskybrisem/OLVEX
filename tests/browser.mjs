@@ -69,8 +69,9 @@ async function legalChecks(context) {
     await legal.setViewportSize({ width, height: 850 });
     const landing = await legal.goto(local.url);
     assert.ok(landing.ok());
-    const links = await legal.locator("footer .legal-nav a").evaluateAll(nodes => nodes.map(node => node.getAttribute("href")));
-    assert.deepEqual([...links].sort(), [...legalPaths].sort());
+    // Ana sayfa Test Botları tanıtımı oldu; alt bilgide tüm yasal bağlantıları taşımalı.
+    const links = await legal.locator("footer nav.yasal a").evaluateAll(nodes => nodes.map(node => node.getAttribute("href")));
+    for (const path of legalPaths) assert.ok(links.includes(path), path);
     for (const path of legalPaths) {
       const response = await legal.goto(local.url + path);
       assert.ok(response.ok(), path);
@@ -138,8 +139,8 @@ try {
   const desktop = await safeContext({ viewport: { width: 1366, height: 850 }, acceptDownloads: true }, desktopEngine);
   const page = await desktop.newPage();
   watch(page);
-  await page.goto(local.url);
-  await page.getByRole("link", { name: "Ücretsiz Hesap Oluştur", exact: true }).first().click();
+  // OLVEX kaydı artık ana sayfadan değil, doğrudan kayıt sayfasından başlar.
+  await page.goto(local.url + "/register.html");
   await page.locator("#name").fill("Örnek Kullanıcı");
   await page.locator("#email").fill(credentials.email);
   await page.locator("#password").fill(credentials.password);
