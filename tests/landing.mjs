@@ -65,7 +65,8 @@ export async function landingChecks({ safeContext, url, snapshots }) {
     await page.locator("#tr").click();
     await page.locator("#test-formu input").fill("https://ornek.lovable.app");
     await page.locator("#test-formu button").click();
-    await page.locator("#yakinda").waitFor();
+    // Anahtar tanımlı değilken kutu "yakında" der; tanımlıyken test başlatılır.
+    await page.locator("#yakinda").or(page.locator("#test-durum")).first().waitFor();
     await snapshot(page, snapshots, "landing-desktop.png");
     for (const width of widths) {
       await page.setViewportSize({ width, height: 850 });

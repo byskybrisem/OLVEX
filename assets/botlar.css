@@ -15,3 +15,10 @@
   .one{border-color:var(--vurgu)}footer{color:var(--soluk);font-size:13px;padding:40px 0}
   [data-en]{display:none}html[lang=en] [data-tr]{display:none}html[lang=en] [data-en]{display:revert}
 .yasal{margin-top:10px;line-height:2}.yasal a{color:var(--soluk)}
+#test-durum{margin-top:14px;color:var(--yazi)}
+#test-sonuc{margin-top:14px;display:grid;gap:12px}
+.bulgu-kart{display:flex;gap:14px;align-items:flex-start}
+.bulgu-kart img{width:140px;border-radius:8px;flex:none}
+.bulgu-kart h3{margin:0 0 6px;font-size:16px}
+.kucuk{color:var(--soluk);font-size:13px}
+@media(max-width:520px){.bulgu-kart{flex-direction:column}.bulgu-kart img{width:100%}}
