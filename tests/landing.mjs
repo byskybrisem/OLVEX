@@ -39,9 +39,11 @@ export async function landingChecks({ safeContext, url, snapshots }) {
   try {
     const page = await desktop.newPage();
     page.on("pageerror", error => errors.push(error.message));
-    page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+    // Kaynak hataları aşağıda adresleriyle sayılır; konsoldaki genel "Failed to load resource" satırı tekrar sayılmaz.
+    page.on("console", message => { if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) errors.push(message.text()); });
     page.on("response", response => {
-      if (response.status() >= 400) errors.push(response.status() + " " + response.url());
+      // Anahtar tanımlı değilken /api/bot-test bilerek 503 (kapalı) döner.
+      if (response.status() >= 400 && !(response.status() === 503 && new URL(response.url()).pathname === "/api/bot-test")) errors.push(response.status() + " " + response.url());
     });
     await checkStaticPage(page, url);
     // İlk ziyaretçi çerez tercihlerini görür ve karar diğer sayfalara taşınır.
