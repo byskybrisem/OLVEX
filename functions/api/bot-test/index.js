@@ -1,8 +1,11 @@
-import { json, sameOrigin, readJson, HttpError } from "../_lib/http.js";
-import { DEPO, IS_AKISI, SINIR, adresDogrula, kimlikUret, kisiOzeti, sonucCoz } from "../_lib/bot-test.js";
+import { json, sameOrigin, readJson, HttpError } from "../../_lib/http.js";
+import { requireUser } from "../../_lib/session.js";
+import { DEPO, IS_AKISI, SINIR, adresDogrula, kimlikUret, kisiOzeti, sonucCoz, imzaAnahtari, txtOku, txtDogrula, yonlendirmeKontrol } from "../../_lib/bot-test.js";
+
+export const bagimliliklar = { fetch: (...a) => fetch(...a), requireUser };
 
 function gh(env, yol, secenek = {}) {
-  return fetch(`https://api.github.com/repos/${DEPO}${yol}`, {
+  return bagimliliklar.fetch(`https://api.github.com/repos/${DEPO}${yol}`, {
     ...secenek,
     headers: {
       Authorization: `Bearer ${env.BOT_TEST_GITHUB_TOKEN}`,
@@ -24,7 +27,7 @@ async function bugunkuIsler(env) {
 function sar(fn) {
   return async (context) => {
     try {
-      if (!context.env.BOT_TEST_GITHUB_TOKEN) return json({ durum: "kapali", error: "Test kutusu henüz açılmadı. Bekleme listesine katılabilirsin." }, 503);
+      if (!context.env.BOT_TEST_GITHUB_TOKEN || !context.env.DB) return json({ durum: "kapali", error: "Test kutusu henüz açılmadı. Bekleme listesine katılabilirsin." }, 503);
       return await fn(context);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status, e.headers);
@@ -36,24 +39,33 @@ function sar(fn) {
 
 export const onRequestPost = sar(async ({ request, env }) => {
   sameOrigin(request);
+  const kullanici = await bagimliliklar.requireUser(request, env.DB);
   const govde = await readJson(request, 2048);
-  const { url, hata } = adresDogrula(govde?.url);
+  const { url, origin, host, hata } = adresDogrula(govde?.url);
   if (hata) throw new HttpError(400, hata);
+  // 1) Sahiplik: her çalıştırmada DNS'teki TXT kaydı yeniden okunur ve bu hesap + tam origin için doğrulanır.
+  const belirtec = await txtDogrula(imzaAnahtari(env), String(kullanici.id), origin, await txtOku(host, bagimliliklar.fetch));
+  if (!belirtec) throw new HttpError(403, "Bu test ortamının sahipliği doğrulanmadı. Önce DNS kaydını ekle.", { "X-Test-Botlari": "dogrulanmadi" });
+  // 2) Kapsam dışı yönlendirme test başlatmaz.
+  const yon = await yonlendirmeKontrol(url, origin, bagimliliklar.fetch);
+  if (!yon.tamam) throw new HttpError(400, "Adres doğrulanmış alanın dışına yönlendiriyor. Test başlatılmadı.");
+  // 3) Kotalar.
   const isler = await bugunkuIsler(env);
   if (isler.length >= SINIR.gunluk) throw new HttpError(429, "Bugünkü ücretsiz test hakkı doldu. Yarın tekrar dene.");
   if (isler.filter((i) => i.status !== "completed").length >= SINIR.ayniAnda) throw new HttpError(429, "Şu an sırada çok test var. Birkaç dakika sonra tekrar dene.");
-  const kisi = await kisiOzeti(request.headers.get("CF-Connecting-IP") || "yok", env.BOT_TEST_GITHUB_TOKEN);
+  const kisi = await kisiOzeti("hesap|" + kullanici.id, env.BOT_TEST_GITHUB_TOKEN);
   if (isler.filter((i) => (i.display_title || "").includes(`k${kisi}`)).length >= SINIR.kisiBasi) throw new HttpError(429, `Bugün en fazla ${SINIR.kisiBasi} test yapabilirsin.`);
   const kimlik = kimlikUret();
   const r = await gh(env, `/actions/workflows/${IS_AKISI}/dispatches`, {
     method: "POST",
-    body: JSON.stringify({ ref: "main", inputs: { url, kimlik, kisi: `k${kisi}` } })
+    body: JSON.stringify({ ref: "main", inputs: { url, kimlik, kisi: `k${kisi}`, kapsam: origin, belirtec } })
   });
   if (r.status !== 204) throw new HttpError(503, "Test başlatılamadı. Biraz sonra tekrar dene.");
   return json({ kimlik }, 202);
 });
 
 export const onRequestGet = sar(async ({ request, env }) => {
+  await bagimliliklar.requireUser(request, env.DB);
   const kimlik = new URL(request.url).searchParams.get("kimlik") || "";
   if (!/^[a-f0-9]{12}$/.test(kimlik)) throw new HttpError(400, "Geçersiz test kimliği.");
   const r = await gh(env, `/actions/workflows/${IS_AKISI}/runs?per_page=50`);

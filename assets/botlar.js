@@ -45,7 +45,7 @@
     const basla = Date.now();
     while (Date.now() - basla < 12 * 60_000) {
       await bekle(6000);
-      const r = await fetch(`/api/bot-test?kimlik=${kimlik}`, { headers: { Accept: "application/json" } }).catch(() => null);
+      const r = await fetch(`/api/bot-test?kimlik=${kimlik}`, { credentials: "same-origin", headers: { Accept: "application/json" } }).catch(() => null);
       const v = r ? await r.json().catch(() => ({})) : {};
       if (v.durum === "bitti") return goster(v.sonuc);
       if (v.durum === "hata" || (r && !r.ok)) return yaz(v.error || "Test tamamlanamadı.", "The test could not finish.");
@@ -56,6 +56,38 @@
     yaz("Test beklenenden uzun sürdü. Biraz sonra tekrar dene.", "The test took too long. Try again later.");
   }
 
+  const dogrulamaKutu = $("dogrulama");
+  const postJson = (yol, govde) => fetch(yol, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(govde) });
+
+  async function dogrulamaGoster(url) {
+    const r = await postJson("/api/bot-test/dogrulama", { url });
+    const v = await r.json().catch(() => ({}));
+    if (!r.ok) return yaz(v.error || "Doğrulama kaydı alınamadı.", "Could not get the verification record.");
+    durum.hidden = true;
+    dogrulamaKutu.replaceChildren();
+    dogrulamaKutu.hidden = false;
+    const satir = (etiket, deger) => {
+      const p = el("p");
+      const kod = el("code", null, deger);
+      const kopya = el("button", "kopya", tr() ? "Kopyala" : "Copy");
+      kopya.type = "button";
+      kopya.addEventListener("click", () => navigator.clipboard?.writeText(deger).then(() => { kopya.textContent = tr() ? "Kopyalandı" : "Copied"; }, () => {}));
+      p.append(el("b", null, etiket + " "), kod, " ", kopya);
+      return p;
+    };
+    dogrulamaKutu.append(
+      el("h3", null, tr() ? "Sahipliği doğrula" : "Verify ownership"),
+      el("p", null, tr() ? `${v.origin} adresini test etmek için alan adının DNS ayarlarına şu TXT kaydını ekle:` : `To test ${v.origin}, add this TXT record in your domain's DNS:`),
+      satir(tr() ? "Ad:" : "Name:", v.kayitAdi),
+      satir(tr() ? "Değer:" : "Value:", v.deger),
+      el("p", "kucuk", tr() ? `Kayıt yalnız senin hesabın ve bu adres için geçerli, ${new Date(v.sonGecerlilik).toLocaleDateString("tr-TR")} tarihinde süresi biter. Her testte yeniden kontrol edilir.` : `The record works only for your account and this address, and expires on ${new Date(v.sonGecerlilik).toLocaleDateString("en-GB")}. It is checked again on every run.`)
+    );
+    const tekrar = el("button", "dugme", tr() ? "Kaydı ekledim, testi başlat" : "I added it, start the test");
+    tekrar.type = "button";
+    tekrar.addEventListener("click", () => form.requestSubmit());
+    dogrulamaKutu.append(tekrar);
+  }
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const url = form.querySelector("input").value.trim();
@@ -63,10 +95,19 @@
     sonucKutu.hidden = true;
     yaz("Test başlatılıyor…", "Starting the test…");
     try {
-      const r = await fetch("/api/bot-test", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ url }) });
+      const r = await postJson("/api/bot-test", { url });
       const v = await r.json().catch(() => ({}));
       if (r.status === 503 && v.durum === "kapali") { durum.hidden = true; $("yakinda").hidden = false; return; }
+      if (r.status === 401) {
+        durum.hidden = false;
+        durum.replaceChildren(el("span", null, tr() ? "Test için önce giriş yap. " : "Sign in first to run a test. "));
+        const a = el("a", null, tr() ? "Giriş yap" : "Sign in"); a.href = "/login.html";
+        durum.append(a);
+        return;
+      }
+      if (r.status === 403) return await dogrulamaGoster(url);
       if (!r.ok) return yaz(v.error || "Test başlatılamadı.", "Could not start the test.");
+      dogrulamaKutu.hidden = true;
       await izle(v.kimlik);
     } catch {
       yaz("Bağlantı sorunu oldu. Tekrar dene.", "Connection problem. Try again.");

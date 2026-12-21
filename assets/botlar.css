@@ -22,3 +22,6 @@
 .bulgu-kart h3{margin:0 0 6px;font-size:16px}
 .kucuk{color:var(--soluk);font-size:13px}
 @media(max-width:520px){.bulgu-kart{flex-direction:column}.bulgu-kart img{width:100%}}
+#dogrulama{margin-top:14px}
+#dogrulama code{overflow-wrap:anywhere;background:var(--bg);padding:2px 6px;border-radius:6px}
+#dogrulama .kopya{background:none;border:1px solid var(--cizgi);color:var(--yazi);border-radius:8px;padding:6px 10px;cursor:pointer}

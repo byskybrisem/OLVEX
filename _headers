@@ -38,3 +38,5 @@
 /billing
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
+/test-ortami/*
+  X-Robots-Tag: noindex, nofollow

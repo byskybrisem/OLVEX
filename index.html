@@ -25,11 +25,12 @@
   <h1><span data-tr>Linkini yapıştır, 5 test botu uygulamanı oynasın.</span><span data-en>Paste your link. Five test bots play your app.</span></h1>
   <p><span data-tr>Vibe coding ile yaptığın uygulama ya da oyunda kullanıcının nerede takıldığını, hangi düğmenin çalışmadığını ve neyin ekrandan taştığını birkaç dakikada, ekran görüntüleriyle gösteririz.</span><span data-en>For apps and games built with AI tools: see where players get stuck, which buttons do nothing and what breaks on a phone screen, with screenshots, in minutes.</span></p>
   <form class="giris" id="test-formu">
-    <input id="adres" type="url" required placeholder="https://uygulaman.lovable.app" aria-label="Adres">
+    <input id="adres" type="url" required placeholder="https://test.alanadin.com" aria-label="Adres">
     <button class="dugme" type="submit"><span data-tr>Test et</span><span data-en>Test it</span></button>
   </form>
   <p class="not" id="yakinda" hidden><span data-tr>Çok yakında. Şimdilik aşağıdan bekleme listesine katılabilirsin.</span><span data-en>Coming soon. Join the waitlist for now.</span></p>
-  <p class="not"><span data-tr>Ücretsiz, kayıt yok. Test edilen adres ve sonuç herkese açık test kaydında tutulur.</span><span data-en>Free, no sign-up. The tested address and result are kept in a public test log.</span></p>
+  <p class="not"><span data-tr>Beta: yalnız sahibi olduğun https test ortamlarını test edebilirsin. Giriş yapıp alan adına bir DNS kaydı ekleyerek sahipliği doğrularsın. Test edilen adres ve sonuç herkese açık test kaydında tutulur.</span><span data-en>Beta: you can only test https test environments you own. Sign in and add a DNS record to prove ownership. The tested address and result are kept in a public test log.</span></p>
+  <div id="dogrulama" class="kart" hidden></div>
   <div id="test-durum" class="kart" role="status" aria-live="polite" hidden></div>
   <div id="test-sonuc" hidden></div>
 </section>

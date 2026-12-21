@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini Fabrika (bilerek hatalı demo)</title>
+<link rel="stylesheet" href="/test-ortami/demo.css">
+</head>
+<body>
+<div id="ana">
+  <header>Mini Fabrika</header>
+  <div class="banner">Hoş geldin patron! Bugün kampanya var.</div>
+  <img src="eksik-gorsel.png" alt="" width="1" height="1">      <!-- HATA 8: 404 -->
+  <div class="sekmeler">
+    <div class="sekme" id="magaza">MAĞAZA</div>                <!-- HATA 2: basınca hiçbir şey olmuyor -->
+    <div class="sekme" id="gorevler">GÖREVLER</div>            <!-- HATA 4: çıkışı olmayan ekran -->
+    <div class="sekme" id="ayarlar">AYARLAR</div>              <!-- HATA 5: JS hatası -->
+  </div>
+  <div class="urun"><div class="ad">Ultra Lüks Ergonomik Ofis Sandalyesi Pro Max</div>
+    <button id="sat">SAT</button> <span id="kasa">Kasa: 0 ₺</span></div>  <!-- HATA 6: geç tepki -->
+  <div class="bosluk"></div>
+  <button id="baslat">İLK ÜRETİMİ BAŞLAT</button>
+  <div class="rehber" id="rehber"><b>Rehber</b> <span id="adim">1/12</span>
+    <p>Fabrikanı kurmak için aşağıdaki düğmeye bas.</p><button id="ileri">İLERİ</button></div>
+</div>
+<div id="gorevler-ekran"><h2>Görevler</h2><p>İlk partini sat.</p></div>
+<script src="/test-ortami/demo.js" defer></script>
+</body>
+</html>
